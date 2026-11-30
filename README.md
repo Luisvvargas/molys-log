@@ -20,13 +20,13 @@ This repository holds the **Second Draft** infrastructure (Terraform) and boiler
 The course requires **Azure Static Web Apps**, and `infra/` keeps that configuration (`frontend_hosting = "swa"`, the default).
 It **cannot be deployed on the team's active subscription**: Azure for Students enforces the policy
 *Allowed resource deployment regions* (effect `deny`) with `westus, northcentralus, mexicocentral, brazilsouth, canadacentral`,
-while SWA is only offered in `westus2, centralus, eastus2, westeurope, eastasia`. The second team subscription (which allowed `centralus`) is disabled (no credit left).
+while SWA is only offered in `westus2, centralus, eastus2, westeurope, eastasia`. The team's other subscription (Octavio's, whose policy allows `centralus`) has no credit left, so everything is deployed on Luis's subscription.
 We did not request or create a policy exemption.
 
 Therefore the deployment uses `frontend_hosting = "blob"`: the same React build served from the storage account's static website (`$web`, `westus`).
 **This is a documented deviation from the professor's requirement, not SWA compliance.** Differences: no SWA-managed headers/routing config
 (`staticwebapp.config.json` is ignored; SPA fallback uses the static website 404 document, which returns HTTP 404 with `index.html`), no SWA preview environments.
-Security is unchanged: storage account keys stay disabled, uploads use Entra ID (`--auth-mode login`), only `$web` is publicly readable, and Function CORS allows only the frontend origin.
+Security is unchanged: storage account keys stay disabled, uploads use Entra ID (`--auth-mode login`), only `$web` is publicly readable, and Function CORS allows the frontend origin plus `http://localhost:5173` (local Vite dev server, `infra/main.tf`).
 Switching back is one variable: `frontend_hosting = "swa"` on a subscription that allows a SWA region.
 
 All other resources deploy to `location` (`westus`), except PostgreSQL: `postgres_location = "northcentralus"` because Azure returned `SkuNotAvailable` for B1ms in westus on this subscription.
@@ -39,7 +39,8 @@ The Free SWA plan cannot link a "bring your own" Function App (Standard plan, ~U
 infra/      Terraform (all Azure resources)
 api/        Azure Functions: GET /api/health (Key Vault ref, PostgreSQL, Blob checks)
 frontend/   React app showing API health
-scripts/    deploy.sh, verify.sh (auto-detect SWA or static website), scan-secrets.sh, rotate-db-password.sh
+scripts/    deploy.sh, verify.sh (auto-detect SWA or static website), scan-secrets.sh, rotate-db-password.sh,
+            generate-security-report.py (Cloud Security Lab PDF from gitignored evidence)
 .github/    ci.yml (gitleaks, terraform validate, tests, build) and deploy.yml (OIDC)
 docs/       STATUS.md
 ```
