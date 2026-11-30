@@ -26,7 +26,7 @@ We did not request or create a policy exemption.
 Therefore the deployment uses `frontend_hosting = "blob"`: the same React build served from the storage account's static website (`$web`, `westus`).
 **This is a documented deviation from the professor's requirement, not SWA compliance.** Differences: no SWA-managed headers/routing config
 (`staticwebapp.config.json` is ignored; SPA fallback uses the static website 404 document, which returns HTTP 404 with `index.html`), no SWA preview environments.
-Security is unchanged: storage account keys stay disabled, uploads use Entra ID (`--auth-mode login`), only `$web` is publicly readable, and Function CORS allows only the frontend origin.
+Security is unchanged: storage account keys stay disabled, uploads use Entra ID (`--auth-mode login`), only `$web` is publicly readable, and Function CORS allows the frontend origin plus `http://localhost:5173` (local Vite dev server, `infra/main.tf`).
 Switching back is one variable: `frontend_hosting = "swa"` on a subscription that allows a SWA region.
 
 All other resources deploy to `location` (`westus`), except PostgreSQL: `postgres_location = "northcentralus"` because Azure returned `SkuNotAvailable` for B1ms in westus on this subscription.

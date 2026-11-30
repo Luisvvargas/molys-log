@@ -1,6 +1,6 @@
 # Status — Moly's Log
 
-_Last updated: 2026-11-20_
+_Last updated: 2026-11-29_
 
 Repository: https://github.com/Luisvvargas/molys-log (public). Subscription: Luis's Azure for Students (Octavio's is disabled — no credit).
 
@@ -9,15 +9,15 @@ Repository: https://github.com/Luisvvargas/molys-log (public). Subscription: Lui
 |---|---|
 | IaC research + scripts | Terraform (`infra/`), azurerm 4.81, TF ≥ 1.11 (ephemeral/write-only DB password) |
 | Scripts for all resources | 24 resources: RG, Log Analytics, App Insights, Storage (keys disabled, `app-package`, `pet-documents`, static website), Key Vault (RBAC), PostgreSQL Flexible B1ms v16 + DB + firewall, Functions Flex Consumption (Node 22), 6 role assignments, GitHub OIDC UAMI + federated credential |
-| Tested with boilerplate | Deployed; `verify.sh` in the OIDC pipeline: frontend HTTP 200, `/api/health` 200 `{"keyVaultSecretResolved":true,"database":true,"blobStorage":true}`, CORS = frontend origin only |
+| Tested with boilerplate | Deployed; `verify.sh` in the OIDC pipeline: frontend HTTP 200, `/api/health` 200 `{"keyVaultSecretResolved":true,"database":true,"blobStorage":true}`, CORS preflight from the frontend origin returns that origin. Configured CORS (`infra/main.tf`) = frontend origin + `http://localhost:5173` (local dev) |
 | Repo with boilerplate | Public repo above; CI (gitleaks, terraform fmt/validate, tests, build) green |
-| **Deviation** | SWA config kept (`frontend_hosting = "swa"`), but the subscription's allowed-regions policy (deny) excludes every SWA region → deployed with `frontend_hosting = "blob"` (Storage static website). No policy exemption. Not SWA compliance. |
+| **Deviation** | SWA config kept (`frontend_hosting = "swa"`), but the subscription's allowed-regions policy (deny) excludes every SWA region → deployed with `frontend_hosting = "blob"` (Storage static website). No policy exemption. Not SWA compliance. Policy evidence: `security/evidence/policy-allowed-regions.*` (pending, captured from the deployment subscription) |
 | Region notes | App resources `westus`; PostgreSQL `northcentralus` (B1ms `SkuNotAvailable` in westus) |
 
 ## Cloud Security Lab
 | Part | Result | Evidence (in `security/evidence/`, gitignored) |
 |---|---|---|
-| A | Full-history gitleaks: no findings (before + fresh clone of main, 12 commits). Manual review: none in Git. Found & fixed in Azure config: provider-injected key-based `AzureWebJobsStorage` (key unusable; shared-key auth disabled) | `gitleaks-before.json`, `gitleaks-after-main.json` |
+| A | Full-history gitleaks: no findings (before + fresh clone of main at 12 commits; final CI on `e66ffaf`: 14 commits, no leaks, run 44837131379). Manual review: none in Git. Found & fixed in Azure config: provider-injected key-based `AzureWebJobsStorage` (key unusable; shared-key auth disabled) | `gitleaks-before.json`, `gitleaks-after-main.json` |
 | B | Key Vault RBAC; secret `db-admin-password`; app = Secrets User (system MI), admin = Secrets Officer; Key Vault reference Resolved | `keyvault.txt`, `rbac.txt`, `function-app.txt` |
 | C | No real exposure. Controlled rotation demo: old password rejected (HTTP 503, App Insights 9× `28P01`), new works (HTTP 200). Temporary /32 firewall rule removed. No Terraform drift | `rotation-demo.txt`, `appinsights-rotation.txt`, `postgres.txt` |
 | D | OIDC success on main (run 44682632588); negative test from `test-oidc` failed with AADSTS700213 (run 44693891488). Subject uses GitHub's immutable-ID format | `oidc*.txt`, `runs.txt` |
@@ -41,6 +41,8 @@ PostgreSQL B1ms northcentralus ≈ 12.4 + 32 GB storage ≈ 3.7; everything else
 - New GitHub repos send OIDC `sub` with immutable IDs (`owner@id/repo@id`).
 
 ## Next actions
-1. Review/submit the PDF (add screenshots if required).
-2. Optionally delete branch `test-oidc` after grading; stop PostgreSQL between sessions.
-3. Do not `terraform destroy` without approval.
+1. PDF: change "13 commits" to the final count and cite the final CI run; fix the CORS wording; add the allowed-regions policy evidence.
+2. Capture the allowed-regions policy (portal screenshot or `az policy assignment list`) from the deployment subscription into `security/evidence/`.
+3. Second Draft submission: Terraform scripts (`infra/`) + public repo + boilerplate (`api/`, `frontend/`) + deviation note (README "Frontend hosting").
+4. Optionally delete branch `test-oidc` after grading; stop PostgreSQL between sessions.
+5. Do not `terraform destroy` without approval.
