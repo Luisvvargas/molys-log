@@ -29,7 +29,9 @@ for attempt in $(seq 1 10); do
 done
 echo "API health: HTTP $CODE $BODY"
 
-PETS_RESPONSE=$(curl -s -m 30 -w '\n%{http_code}' "https://$API_HOST/api/pets" || true)
+# Data is scoped to a guest profile; a fresh random one must answer 200 with an empty list.
+PROFILE_ID=$(uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid); PROFILE_ID=$(echo "$PROFILE_ID" | tr 'A-Z' 'a-z')
+PETS_RESPONSE=$(curl -s -m 30 -w '\n%{http_code}' "https://$API_HOST/api/pets?profileId=$PROFILE_ID" || true)
 PETS_CODE="${PETS_RESPONSE##*$'\n'}"; PETS_BODY="${PETS_RESPONSE%$'\n'*}"
 echo "Pets API: HTTP $PETS_CODE $PETS_BODY"
 

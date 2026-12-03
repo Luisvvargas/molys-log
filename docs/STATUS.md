@@ -33,6 +33,16 @@ Note: Defender for Key Vault (subscription plan, ~USD 0.25/vault/month) is on �
 ## Cost (USD/month, retail)
 PostgreSQL B1ms northcentralus ≈ 12.4 + 32 GB storage ≈ 3.7; everything else < 1. **≈ 17/month.** Stop PostgreSQL when idle: `az postgres flexible-server stop -g rg-molyslog -n psql-molyslog-55kho`.
 
+## Guest profiles and mobile redesign (branch `mobile-redesign`, not deployed yet)
+- Each browser keeps a guest UUID (`localStorage`) and sends it as `?profileId=`. The API filters pets, records, alerts
+  and attachments by `pets.owner_id`. This keeps profiles apart; it is not authentication.
+- Migration on startup, non-destructive: `ALTER TABLE pets ADD COLUMN IF NOT EXISTS owner_id … DEFAULT 'legacy'` plus
+  index `idx_pets_owner`. Existing rows become `legacy` and are hidden from new profiles.
+- Onboarding (add a pet, then a first record) and a three-step tour, both stored per profile.
+- Checks run before commit: API tests 21/21 (28/28 with `TEST_DATABASE_URL` on PostgreSQL 16), frontend build,
+  UI QA 148/148 against the real handlers, Gitleaks on the staged changes: no leaks.
+- After deploying: `scripts/verify.sh` already calls `/api/pets` with a profile.
+
 ## Lessons recorded
 - azurerm Flex Consumption injects a key-based `AzureWebJobsStorage`; override to `""` when keys are disabled.
 - Ephemeral write-only passwords + a partially failed apply can desync Key Vault and server → bump `db_password_version`.

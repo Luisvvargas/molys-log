@@ -56,6 +56,12 @@ async function ensureSchema(client) {
       ON health_records (pet_id, occurred_on DESC);
     CREATE INDEX IF NOT EXISTS idx_attachments_record
       ON attachments (record_id);
+
+    -- Guest profiles (non-destructive): rows from before profiles become 'legacy',
+    -- which no profile ID can match. Records and attachments are owned through their pet.
+    ALTER TABLE pets ADD COLUMN IF NOT EXISTS owner_id VARCHAR(64) NOT NULL DEFAULT 'legacy';
+    CREATE INDEX IF NOT EXISTS idx_pets_owner
+      ON pets (owner_id, created_at);
     `).catch((error) => {
       schemaReady = null;
       throw error;
