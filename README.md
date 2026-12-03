@@ -1,7 +1,7 @@
 # Moly's Log
 
 Pet medical history organizer — CETYS Cloud Computing project (Luis Vargas, Jorge Octavio).
-This repository holds the **Second Draft** infrastructure (Terraform) and boilerplate, plus the Cloud Security Lab work.
+This repository holds the final MVP: Terraform infrastructure, the Azure Functions API, the React frontend and the Cloud Security Lab work. See `docs/FINAL_DEMO.md`.
 
 ## Architecture
 
@@ -37,12 +37,12 @@ The Free SWA plan cannot link a "bring your own" Function App (Standard plan, ~U
 
 ```
 infra/      Terraform (all Azure resources)
-api/        Azure Functions: GET /api/health (Key Vault ref, PostgreSQL, Blob checks)
-frontend/   React app showing API health
+api/        Azure Functions: /api/health, pets, records, alerts and attachments, scoped to a guest profile (?profileId=)
+frontend/   React app: onboarding, pets, timeline, next care, reminders, attachments
 scripts/    deploy.sh, verify.sh (auto-detect SWA or static website), scan-secrets.sh, rotate-db-password.sh,
             generate-security-report.py (Cloud Security Lab PDF from gitignored evidence)
 .github/    ci.yml (gitleaks, terraform validate, tests, build) and deploy.yml (OIDC)
-docs/       STATUS.md
+docs/       STATUS.md, FINAL_DEMO.md
 ```
 
 ## Deploy
