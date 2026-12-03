@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verifies the deployed boilerplate end to end: frontend reachable, API health (Key Vault, PostgreSQL, Blob), CORS.
+# Verifies the deployed app end to end: frontend, infrastructure health, business API and CORS.
 # Exits non-zero unless the frontend returns 200 and /api/health returns 200 with status "ok".
 set -euo pipefail
 RG="${RESOURCE_GROUP:-rg-molyslog}"
@@ -29,9 +29,13 @@ for attempt in $(seq 1 10); do
 done
 echo "API health: HTTP $CODE $BODY"
 
+PETS_RESPONSE=$(curl -s -m 30 -w '\n%{http_code}' "https://$API_HOST/api/pets" || true)
+PETS_CODE="${PETS_RESPONSE##*$'\n'}"; PETS_BODY="${PETS_RESPONSE%$'\n'*}"
+echo "Pets API: HTTP $PETS_CODE $PETS_BODY"
+
 echo "CORS preflight from frontend origin:"
 curl -s -m 30 -o /dev/null -D - -X OPTIONS "https://$API_HOST/api/health" \
   -H "Origin: $ORIGIN" -H "Access-Control-Request-Method: GET" | grep -i '^access-control-allow-origin' || echo "(no CORS header)"
 
-[[ "$FRONT" == "200" && "$CODE" == "200" ]] || { echo "VERIFY FAILED" >&2; exit 1; }
+[[ "$FRONT" == "200" && "$CODE" == "200" && "$PETS_CODE" == "200" ]] || { echo "VERIFY FAILED" >&2; exit 1; }
 echo "VERIFY OK"

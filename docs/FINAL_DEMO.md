@@ -1,0 +1,42 @@
+# Moly's Log — Final demo
+
+## Implemented MVP
+
+- Multiple pet profiles stored in PostgreSQL.
+- Medical records for vaccines, vet visits, medications, weight and notes.
+- Per-pet medical timeline.
+- Upcoming and overdue vaccine reminders.
+- PDF, JPEG and PNG attachments (maximum 5 MB) stored in the private `pet-documents` Blob container.
+- Files are uploaded and downloaded through Azure Functions using Managed Identity; storage account keys remain disabled.
+- Responsive React dashboard deployed by the existing GitHub Actions OIDC pipeline.
+
+Authentication is intentionally outside this final MVP. The API currently represents one demonstration owner. The Blob container is private at the Azure level, but user-level authorization is future work and must not be claimed in the presentation.
+
+## Live demo sequence
+
+1. Open the frontend and show `Azure connected`.
+2. Add a pet.
+3. Add a vaccine with a next-dose date inside the next 30 days.
+4. Show the vaccine reminder and the new timeline item.
+5. Add a vet visit and attach one small PDF or image.
+6. Refresh the page to prove PostgreSQL persistence.
+7. Open the attachment to prove the private Blob path works through the API.
+8. Open `/api/health` and show Key Vault, PostgreSQL and Blob checks as `true`.
+9. Show the successful `ci` and `deploy` GitHub Actions runs.
+
+## Presentation facts
+
+- Frontend: React + Vite. Static Web Apps remains the intended Terraform option; the live deployment uses Blob Static Website because the Azure for Students allowed-region policy excludes every SWA region.
+- API: Azure Functions Flex Consumption, Node 22.
+- Data: PostgreSQL Flexible Server.
+- Files: private Azure Blob Storage.
+- Secrets: Azure Key Vault with RBAC and Function Managed Identity.
+- Deployment: GitHub Actions OIDC restricted to `main`; no stored Azure password.
+- IaC: Terraform manages the existing 24-resource architecture.
+
+## Before presenting
+
+- Start PostgreSQL if it was stopped.
+- Open the site several minutes early to absorb the Functions cold start.
+- Keep a screenshot of the completed dashboard and the latest green GitHub Actions runs as a network fallback.
+- Do not claim that Blob Static Website is SWA compliance or that end-user authentication is implemented.
