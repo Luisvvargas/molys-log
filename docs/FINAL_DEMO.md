@@ -35,6 +35,10 @@ Each browser gets an anonymous guest profile (a UUID kept in `localStorage` and 
 - Deployment: GitHub Actions OIDC restricted to `main`; no stored Azure password.
 - IaC: Terraform manages the existing 24-resource architecture.
 
+## Live destroy and rebuild (required by the professor)
+
+Run by Octavio from his laptop, which holds the only live Terraform state. Follow `docs/LIVE-DEMO-STEP-BY-STEP.md` (full guide: preparation, commands, expected output, what to say, recovery) or the one-page `docs/LIVE-DEMO-CHEAT-SHEET.md`. Scripts: `scripts/live-demo/` (1-preflight, check-app, 3-preview-destroy, 4-destroy, 5-rebuild, 6-deploy, 8-open-app, 10-github-oidc). The rebuild produces a new frontend URL and a new GitHub OIDC client ID.
+
 ## Before presenting
 
 - Start PostgreSQL if it was stopped.
