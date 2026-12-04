@@ -121,7 +121,7 @@ resource "azurerm_key_vault_secret" "db_admin_password" {
 }
 
 resource "azurerm_postgresql_flexible_server" "main" {
-  name                              = "psql-${var.project}-${local.suffix}"
+  name                              = "psql-${var.project}-${local.suffix}-ca"
   location                          = coalesce(var.postgres_location, var.location)
   resource_group_name               = azurerm_resource_group.main.name
   version                           = "16"
@@ -155,11 +155,13 @@ resource "azurerm_postgresql_flexible_server_firewall_rule" "azure_services" {
   end_ip_address   = "0.0.0.0"
 }
 
+
+# ____________________
 # ---------- Frontend hosting (same React build for both options) ----------
 # "swa"  = intended architecture (Azure Static Web Apps, required by the course).
 # "blob" = fallback when a subscription policy blocks every SWA region (see README).
 resource "azurerm_static_web_app" "main" {
-  count               = var.frontend_hosting == "swa" ? 1 : 0
+  count               = var.frontend_hosting == "swa" ? 1 : 0 #decide si se usa static webapp
   name                = "stapp-${var.project}-${local.suffix}"
   location            = var.swa_location
   resource_group_name = azurerm_resource_group.main.name
@@ -171,17 +173,20 @@ resource "azurerm_static_web_app" "main" {
 # Static website on the existing storage account: served from the $web container
 # over the public web endpoint; the account itself stays key-less and non-public.
 resource "azurerm_storage_account_static_website" "frontend" {
-  count              = var.frontend_hosting == "blob" ? 1 : 0
+  count              = var.frontend_hosting == "blob" ? 1 : 0 #decide si blob se usa como storage web
   storage_account_id = azurerm_storage_account.main.id
   index_document     = "index.html"
   error_404_document = "index.html" # SPA fallback for client-side routes
 }
+# ____________________
 
 locals {
-  frontend_origin = (var.frontend_hosting == "swa"
+  frontend_origin = (var.frontend_hosting == "swa" #solo comprueba si seleccionamos static web apps
     ? "https://${azurerm_static_web_app.main[0].default_host_name}"
   : trimsuffix(azurerm_storage_account.main.primary_web_endpoint, "/"))
 }
+#blob = false
+#swa = true
 
 # ---------- Azure Functions (REST API, Flex Consumption) ----------
 resource "azurerm_service_plan" "func" {
@@ -193,6 +198,9 @@ resource "azurerm_service_plan" "func" {
   tags                = local.tags
 }
 
+#configurar backend serverless
+#nodejs- backend
+#
 resource "azurerm_function_app_flex_consumption" "api" {
   name                        = "func-${var.project}-${local.suffix}"
   location                    = azurerm_resource_group.main.location
@@ -227,7 +235,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
     DB_HOST                          = azurerm_postgresql_flexible_server.main.fqdn
     DB_NAME                          = azurerm_postgresql_flexible_server_database.app.name
     DB_USER                          = var.db_admin_login
-    # Key Vault reference: resolved by the platform using the app's managed identity.
+    # Key Vault reference: resolved by the platform using the app's managed identity. - en lugar de escribirla
     DB_PASSWORD          = "@Microsoft.KeyVault(VaultName=${azurerm_key_vault.main.name};SecretName=${azurerm_key_vault_secret.db_admin_password.name})"
     STORAGE_ACCOUNT_NAME = azurerm_storage_account.main.name
     DOCUMENTS_CONTAINER  = azurerm_storage_container.documents.name
@@ -278,6 +286,7 @@ resource "azurerm_role_assignment" "github_blob" {
   principal_type       = "ServicePrincipal"
 }
 
+# GitHub Actions validates our code, authenticates with Azure, deploys our application, and verifies the deployment
 resource "azurerm_federated_identity_credential" "github_main" {
   name      = "github-${var.github_branch}"
   parent_id = azurerm_user_assigned_identity.github.id
